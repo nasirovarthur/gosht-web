@@ -4,6 +4,7 @@ import { SUPPORTED_LANGS, getCanonicalUrl, getLanguageAlternates } from '@/lib/s
 import { pickLocalized } from '@/types/i18n'
 import type { LangCode, LocalizedOptional } from '@/types/i18n'
 import { hasGoshtSharedMenu } from '@/lib/restaurantMenu'
+import { getAllEvents } from '@/lib/getEvents'
 
 type SlugRecord = {
   slug?: string
@@ -63,12 +64,7 @@ async function getRestaurantRecords(): Promise<RestaurantRecord[]> {
 }
 
 async function getEventRecords(): Promise<SlugRecord[]> {
-  return client.fetch<SlugRecord[]>(`
-    *[_type == "event" && isActive != false && defined(slug.current)]{
-      "slug": slug.current,
-      "updatedAt": _updatedAt
-    }
-  `)
+  return (await getAllEvents()).map(event => ({ slug: event.slug, updatedAt: event.updatedAt }))
 }
 
 function getMenuLanguages(record: RestaurantRecord, slug: string): LangCode[] {

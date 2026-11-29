@@ -45,24 +45,18 @@ test('only an explicit all-branches venue opens the restaurant map', () => {
 });
 
 test('the real event mapper preserves the CMS reference and distinguishes the coffee offer', async () => {
+  const localized = text => ({ ru: text, uz: text, en: text });
   const raw = [
-    { _id: 'one', slug: 'night', branch: { ru: 'GŌSHT WEST' }, branchSlug: 'gosht-west', branchReferenceId: 'west', image: 'photo.png' },
-    { _id: 'two', slug: 'coffee', branch: { ru: 'Все филиалы GŌSHT' }, branchSlug: null, branchReferenceId: null, image: 'photo.png' },
-    { _id: 'three', slug: 'broken-reference', branch: { ru: 'Все филиалы GŌSHT' }, branchSlug: null, branchReferenceId: 'inactive', image: 'photo.png' },
-  ];
+    { id: 'one', slug: 'night', branch: localized('GŌSHT WEST'), branchSlug: 'gosht-west', branchReferenceId: 'west' },
+    { id: 'two', slug: 'coffee', branch: localized('Все филиалы GŌSHT') },
+    { id: 'three', slug: 'broken-reference', branch: localized('Все филиалы GŌSHT'), branchReferenceId: 'inactive' },
+  ].map(event => ({ ...event, category: 'event', title: localized('Event'), date: localized('Every day'), time: localized('16:00'),
+    image: 'https://admin.gosht.uz/media/event.png', description: [localized('Description')], showOnHome: true, homePriority: 1,
+    sortDate: '2026-11-23T14:45:59Z', updatedAt: '2026-11-29T12:00:00Z' }));
+  const api = load('../lib/getAdminEvents.ts', { 'server-only': {}, react: { cache: fn => fn }, '@/lib/eventVenue': venue });
+  const snapshot = api.parseAdminEventsSnapshot({ events: raw });
   const loader = load('../lib/getEvents.ts', {
-    '@/lib/eventVenue': venue,
-    '@/lib/eventsData': { eventsData: [] },
-    '@/lib/sanity': {
-      client: { fetch: async query => {
-        if (!query.includes('_type == "event"')) return null;
-        assert.ok(query.includes('branchRef->slug.current'));
-        return raw;
-      } },
-      urlFor: value => ({ url: () => value }),
-    },
-    '@/sanity/singletons': { singletonDocumentIds: {} },
-    '@/lib/getHomePageSettings': {},
+    '@/lib/getAdminEvents': { getAdminEventsSnapshot: async () => snapshot },
   });
   const events = await loader.getAllEvents();
   assert.equal(events.find(event => event.id === 'one').branchSlug, 'gosht-west');

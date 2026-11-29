@@ -2,11 +2,10 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import EventDetailPage from "@/components/EventDetailPage";
 import SeoJsonLd from "@/components/SeoJsonLd";
-import { getEventDetailPageData } from "@/lib/getEvents";
+import { getEventDetailPageData, getAllEvents } from "@/lib/getEvents";
 import { createPageMetadata } from "@/lib/seo/metadata";
 import { getBreadcrumbSchema, getEventSchema } from "@/lib/seo/schema";
 import { resolveLang } from "@/lib/seo/site";
-import { client } from "@/lib/sanity";
 import { pickLocalized } from "@/types/i18n";
 import type { LocalizedOptional } from "@/types/i18n";
 import type { LangCode } from "@/lib/eventsData";
@@ -15,7 +14,7 @@ import { getEventImage } from "@/lib/eventsData";
 type EventSeoRecord = {
   title?: LocalizedOptional;
   branch?: LocalizedOptional;
-  description?: Array<{ text?: LocalizedOptional }>;
+  description?: LocalizedOptional[];
   image?: string;
   localizedImages?: Partial<Record<LangCode, string>>;
   eventDate?: string;
@@ -26,25 +25,7 @@ function normalizeLang(lang: string): LangCode {
 }
 
 async function getEventSeoRecord(slug: string): Promise<EventSeoRecord | null> {
-  return client.fetch<EventSeoRecord | null>(
-    `
-      *[_type == "event" && isActive != false && slug.current == $slug][0]{
-        title,
-        "branch": coalesce(branchRef->branchName, branch),
-        description[]{
-          text
-        },
-        "image": image.asset->url,
-        "localizedImages": {
-          "uz": localizedImages.uz.asset->url,
-          "ru": localizedImages.ru.asset->url,
-          "en": localizedImages.en.asset->url
-        },
-        eventDate
-      }
-    `,
-    { slug }
-  );
+  return (await getAllEvents()).find(event => event.slug === slug) || null;
 }
 
 function buildEventDescription(
@@ -94,7 +75,7 @@ export async function generateMetadata({
   const branch = pickLocalized(event.branch, language);
   const descriptionParagraphs =
     event.description
-      ?.map((item) => pickLocalized(item.text, language))
+      ?.map((item) => pickLocalized(item, language))
       .filter(Boolean) || [];
 
   return createPageMetadata({
