@@ -1,5 +1,4 @@
-import { client } from './sanity'
-import { singletonDocumentIds } from '@/sanity/singletons'
+import { getAdminSitePart } from '@/lib/getAdminSiteContent'
 import type { Localized, LocalizedOptional, NavItem } from '@/types/i18n'
 
 type NavigationItemRaw = {
@@ -65,28 +64,12 @@ function normalizeNavItem(item: NavigationItemRaw, index: number): NavItem {
 }
 
 /**
- * Fetches navigation menu items from Sanity
+ * Fetches navigation menu items from Gosht Admin
  */
 export async function getNavigation(): Promise<NavItem[]> {
   try {
-    const query = `*[_type == "navigation" && _id == $documentId][0]{
-      items[]{
-        _key,
-        label,
-        linkType,
-        internalPath,
-        externalUrl,
-        anchorId,
-        openInNewTab,
-        showInHeader,
-        showInFooter,
-        link
-      }
-    }`
 
-    const data = await client.fetch<{ items?: NavigationItemRaw[] }>(query, {
-      documentId: singletonDocumentIds.navigation,
-    })
+    const data = await getAdminSitePart<{ items?: NavigationItemRaw[] }>('navigation')
 
     return (data?.items || []).map(normalizeNavItem)
   } catch (error) {

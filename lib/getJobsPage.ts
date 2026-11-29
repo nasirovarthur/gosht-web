@@ -1,5 +1,5 @@
 import { cache } from 'react'
-import { client } from '@/lib/sanity'
+import { getAdminSitePart } from '@/lib/getAdminSiteContent'
 import { jobsPageFallbackData } from '@/lib/jobsData'
 import type { JobsPageData, ProfessionItem, VacancyItem } from '@/lib/jobsData'
 import type { Localized, LocalizedOptional } from '@/types/i18n'
@@ -74,26 +74,7 @@ function normalizeLocalizedList(
 
 const getJobsSettingsDocument = cache(async (): Promise<JobsPageSettingsRaw | null> => {
   try {
-    return await client.fetch<JobsPageSettingsRaw | null>(
-      `
-        *[_type == "jobsPageSettings"]
-        | order(_updatedAt desc, _createdAt desc)[0]{
-          title,
-          intro,
-          roleLabel,
-          vacanciesLabel,
-          applyLabel,
-          salaryLabel,
-          experienceLabel,
-          scheduleLabel,
-          responsibilitiesLabel,
-          requirementsLabel,
-          conditionsLabel,
-          contactsLabel,
-          emptyState
-        }
-      `
-    )
+    return await getAdminSitePart<JobsPageSettingsRaw | null>('jobsSettings')
   } catch (error) {
     console.error('Error fetching jobs page settings:', error)
     return null
@@ -102,15 +83,7 @@ const getJobsSettingsDocument = cache(async (): Promise<JobsPageSettingsRaw | nu
 
 const getProfessions = cache(async (): Promise<ProfessionRaw[]> => {
   try {
-    return await client.fetch<ProfessionRaw[]>(
-      `
-        *[_type == "jobProfession" && isActive != false]
-        | order(order asc, _createdAt asc){
-          _id,
-          title
-        }
-      `
-    )
+    return await getAdminSitePart<ProfessionRaw[]>('jobProfessions')
   } catch (error) {
     console.error('Error fetching job professions:', error)
     return []
@@ -119,26 +92,7 @@ const getProfessions = cache(async (): Promise<ProfessionRaw[]> => {
 
 const getVacancies = cache(async (): Promise<VacancyRaw[]> => {
   try {
-    return await client.fetch<VacancyRaw[]>(
-      `
-        *[_type == "jobVacancy" && isActive != false && defined(professionRef->_id)]
-        | order(order asc, _createdAt asc){
-          _id,
-          "professionId": professionRef->_id,
-          "restaurantRefId": restaurantRef->_id,
-          "restaurantName": coalesce(restaurantRef->name, restaurantName),
-          "restaurantSummary": coalesce(restaurantRef->detailPrimaryInfo, restaurantSummary),
-          salary,
-          experience,
-          schedule,
-          "responsibilities": responsibilities[]{uz,ru,en},
-          "requirements": requirements[]{uz,ru,en},
-          "conditions": conditions[]{uz,ru,en},
-          contactPhone,
-          contactEmail
-        }
-      `
-    )
+    return await getAdminSitePart<VacancyRaw[]>('jobVacancies')
   } catch (error) {
     console.error('Error fetching job vacancies:', error)
     return []
@@ -153,7 +107,7 @@ export const getJobsPageData = cache(async (): Promise<JobsPageData> => {
   ])
 
   if (!settings && professionDocs.length === 0 && vacancyDocs.length === 0) {
-    return jobsPageFallbackData
+    return { ...jobsPageFallbackData, professions: [], vacancies: [] }
   }
 
   const professions: ProfessionItem[] = professionDocs.map((professionDoc, professionIndex) => {

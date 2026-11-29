@@ -1,5 +1,4 @@
-import { client } from "@/lib/sanity";
-import { singletonDocumentIds } from "@/sanity/singletons";
+import { getAdminSitePart } from '@/lib/getAdminSiteContent';
 import type { Localized, LocalizedOptional } from "@/types/i18n";
 import type { FeedbackSettingsData } from "@/types/feedback";
 
@@ -63,26 +62,8 @@ const fallbackSettings: FeedbackSettingsData = {
 
 export async function getFeedbackSettings(): Promise<FeedbackSettingsData> {
   try {
-    const query = `
-      *[_type == "feedbackSettings" && _id == $documentId][0]{
-        drawerTitle,
-        subtitle,
-        consentLabel,
-        successTitle,
-        successDescription,
-        errorLabel
-      }
-    `;
 
-    const raw = await client.fetch<FeedbackSettingsRaw | null>(
-      query,
-      {
-        documentId: singletonDocumentIds.feedbackSettings,
-      },
-      {
-        cache: "no-store",
-      }
-    );
+    const raw = await getAdminSitePart<FeedbackSettingsRaw | null>('feedback');
 
     if (!raw) {
       return fallbackSettings;

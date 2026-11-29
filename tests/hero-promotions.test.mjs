@@ -13,7 +13,7 @@ function load(path, imports) {
   return loaded.exports;
 }
 const settings = load('../lib/getHomePageSettings.ts', {
-  '@/lib/sanity': {client: {}}, '@/sanity/singletons': {singletonDocumentIds: {}},
+  '@/lib/getAdminSiteContent': {getAdminSitePart: async () => null},
 });
 const text = value => ({ru: value, uz: value, en: value});
 const raw = {

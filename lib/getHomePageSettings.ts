@@ -1,6 +1,5 @@
 import { cache } from 'react'
-import { client } from '@/lib/sanity'
-import { singletonDocumentIds } from '@/sanity/singletons'
+import { getAdminSitePart } from '@/lib/getAdminSiteContent'
 import type { Localized, LocalizedOptional } from '@/types/i18n'
 
 type HeroSlideEventRaw = {
@@ -108,37 +107,8 @@ function firstEventParagraph(
 export const getHomeHeroSliderSettingsDocument = cache(
   async (): Promise<HomeHeroSliderSettingsRaw | null> => {
     try {
-      const query = `
-        *[_type == "homeHeroSliderSettings" && _id == $documentId][0]{
-          slides[]{
-            _key,
-            internalTitle,
-            isActive,
-            sourceType,
-            subtitle,
-            title,
-            description,
-            imageSource,
-            "customImage": customImage.asset->url,
-            imagePosition,
-            showFirst,
-            buttonMode,
-            buttonText,
-            customButtonUrl,
-            "event": eventRef->{
-              "slug": slug.current,
-              title,
-              date,
-              description,
-              "image": image.asset->url
-            }
-          }
-        }
-      `
 
-      return await client.fetch<HomeHeroSliderSettingsRaw | null>(query, {
-        documentId: singletonDocumentIds.homeHeroSliderSettings,
-      })
+      return await getAdminSitePart<HomeHeroSliderSettingsRaw | null>('homeHero')
     } catch (error) {
       console.error('Error fetching home hero slider settings:', error)
       return null
@@ -149,15 +119,8 @@ export const getHomeHeroSliderSettingsDocument = cache(
 export const getHomeRunningLineSettingsDocument = cache(
   async (): Promise<HomeRunningLineSettingsRaw | null> => {
     try {
-      const query = `
-        *[_type == "homeRunningLineSettings" && _id == $documentId][0]{
-          text
-        }
-      `
 
-      return await client.fetch<HomeRunningLineSettingsRaw | null>(query, {
-        documentId: singletonDocumentIds.homeRunningLineSettings,
-      })
+      return await getAdminSitePart<HomeRunningLineSettingsRaw | null>('homeRunningLine')
     } catch (error) {
       console.error('Error fetching home running line settings:', error)
       return null
@@ -168,23 +131,8 @@ export const getHomeRunningLineSettingsDocument = cache(
 export const getHomeGroupStorySettingsDocument = cache(
   async (): Promise<HomeGroupStorySettingsRaw | null> => {
     try {
-      const query = `
-        *[_type == "homeGroupStorySettings" && _id == $documentId][0]{
-          isActive,
-          marquee,
-          titleTop,
-          titleBottom,
-          description,
-          ctaText,
-          ctaUrl,
-          "previewImage": previewImage.asset->url,
-          "portraitImage": portraitImage.asset->url
-        }
-      `
 
-      return await client.fetch<HomeGroupStorySettingsRaw | null>(query, {
-        documentId: singletonDocumentIds.homeGroupStorySettings,
-      })
+      return await getAdminSitePart<HomeGroupStorySettingsRaw | null>('homeGroupStory')
     } catch (error) {
       console.error('Error fetching home group story settings:', error)
       return null
@@ -195,19 +143,8 @@ export const getHomeGroupStorySettingsDocument = cache(
 export const getHomeEventsBlockSettingsDocument = cache(
   async (): Promise<HomeEventsBlockSettingsRaw | null> => {
     try {
-      const query = `
-        *[_type == "homeEventsBlockSettings" && _id == $documentId][0]{
-          heading,
-          allEventsLabel,
-          "featuredEventId": featuredEvent->_id,
-          "sideEventFirstId": sideEventFirst->_id,
-          "sideEventSecondId": sideEventSecond->_id
-        }
-      `
 
-      return await client.fetch<HomeEventsBlockSettingsRaw | null>(query, {
-        documentId: singletonDocumentIds.homeEventsBlockSettings,
-      })
+      return await getAdminSitePart<HomeEventsBlockSettingsRaw | null>('homeEvents')
     } catch (error) {
       console.error('Error fetching home events block settings:', error)
       return null

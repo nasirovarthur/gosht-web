@@ -1,6 +1,5 @@
 import { cache } from 'react'
-import { client } from '@/lib/sanity'
-import { singletonDocumentIds } from '@/sanity/singletons'
+import { getAdminSitePart } from '@/lib/getAdminSiteContent'
 import type { Localized, LocalizedOptional } from '@/types/i18n'
 
 type AboutPageSectionHeroRaw = {
@@ -223,44 +222,8 @@ function normalizeLocalized(
 
 const getAboutPageSettingsDocument = cache(async (): Promise<AboutPageSettingsRaw | null> => {
   try {
-    const query = `
-      *[_type == "aboutPageSettings" && _id == $documentId][0]{
-        "heroSection": heroSection{
-          title,
-          bodyFirst,
-          bodySecond,
-          accentTitle,
-          "primaryImage": primaryImage.asset->url,
-          primaryCaption,
-          "secondaryImage": secondaryImage.asset->url
-        },
-        "founderSection": founderSection{
-          leadFirst,
-          leadSecond,
-          aside,
-          name,
-          role,
-          "image": image.asset->url,
-          caption
-        },
-        "brandsSection": brandsSection{
-          title,
-          body,
-          includeCompanyProjects,
-          includeRestaurantProjects
-        },
-        "systemSection": systemSection{
-          "image": image.asset->url,
-          caption,
-          title,
-          body
-        }
-      }
-    `
 
-    return await client.fetch<AboutPageSettingsRaw | null>(query, {
-      documentId: singletonDocumentIds.aboutPageSettings,
-    })
+    return await getAdminSitePart<AboutPageSettingsRaw | null>('about')
   } catch (error) {
     console.error('Error fetching about page settings:', error)
     return null

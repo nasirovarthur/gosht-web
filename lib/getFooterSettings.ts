@@ -1,6 +1,5 @@
 import { cache } from 'react'
-import { client } from '@/lib/sanity'
-import { singletonDocumentIds } from '@/sanity/singletons'
+import { getAdminSitePart } from '@/lib/getAdminSiteContent'
 import type { Localized, LocalizedOptional } from '@/types/i18n'
 
 type FooterLinkRaw = {
@@ -123,43 +122,8 @@ const fallbackSettings: FooterSettingsData = {
 
 export const getFooterSettings = cache(async (): Promise<FooterSettingsData> => {
   try {
-    const query = `
-      *[_type == "footerSettings" && _id == $documentId][0]{
-        heading,
-        subtitle,
-        languageLabel,
-        feedbackLabel,
-        rightsText,
-        madeByLabel,
-        "feedbackLink": feedbackLink{
-          linkType,
-          internalPath,
-          externalUrl,
-          anchorId,
-          openInNewTab
-        },
-        "madeByLink": madeByLink{
-          linkType,
-          internalPath,
-          externalUrl,
-          anchorId,
-          openInNewTab
-        },
-        socialLinks[]{
-          _key,
-          label,
-          linkType,
-          internalPath,
-          externalUrl,
-          anchorId,
-          openInNewTab
-        }
-      }
-    `
 
-    const raw = await client.fetch<FooterSettingsRaw | null>(query, {
-      documentId: singletonDocumentIds.footerSettings,
-    })
+    const raw = await getAdminSitePart<FooterSettingsRaw | null>('footer')
 
     if (!raw) {
       return fallbackSettings

@@ -1,6 +1,5 @@
 import { cache } from 'react'
-import { client } from '@/lib/sanity'
-import { singletonDocumentIds } from '@/sanity/singletons'
+import { getAdminSitePart } from '@/lib/getAdminSiteContent'
 import type { Localized, LocalizedOptional } from '@/types/i18n'
 
 type ProjectsPageSettingsRaw = {
@@ -120,19 +119,8 @@ const fallbackProjects: CompanyProjectItem[] = [
 
 const getProjectsPageSettings = cache(async (): Promise<ProjectsPageSettingsRaw | null> => {
   try {
-    const query = `
-      *[_type == "projectsPageSettings" && _id == $documentId][0]{
-        title,
-        intro,
-        descriptionLabel,
-        galleryLabel,
-        contactsLabel
-      }
-    `
 
-    return await client.fetch<ProjectsPageSettingsRaw | null>(query, {
-      documentId: singletonDocumentIds.projectsPageSettings,
-    })
+    return await getAdminSitePart<ProjectsPageSettingsRaw | null>('projectsPage')
   } catch (error) {
     console.error('Error fetching projects page settings:', error)
     return null
@@ -141,29 +129,11 @@ const getProjectsPageSettings = cache(async (): Promise<ProjectsPageSettingsRaw 
 
 const getCompanyProjects = cache(async (): Promise<CompanyProjectItem[]> => {
   try {
-    const query = `
-      *[_type == "companyProject" && isActive != false] | order(order asc, _createdAt asc) {
-        _id,
-        order,
-        "slug": slug.current,
-        name,
-        descriptionTitle,
-        description,
-        "logo": logo.asset->url,
-        "gallery": gallery[].asset->url,
-        contacts[]{
-          _key,
-          label,
-          value,
-          href
-        }
-      }
-    `
 
-    const rawProjects = await client.fetch<CompanyProjectRaw[]>(query)
+    const rawProjects = await getAdminSitePart<CompanyProjectRaw[]>('companyProjects')
 
     if (rawProjects.length === 0) {
-      return fallbackProjects
+      return []
     }
 
     return rawProjects.map((project, index) => ({
