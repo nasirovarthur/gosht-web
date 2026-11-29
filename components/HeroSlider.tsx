@@ -10,6 +10,7 @@ export default async function HeroSlider({ lang }: { lang: LangCode }) {
     ...(banner ? [banner] : []),
     ...managedSlides.filter((slide) => !slide.showFirst),
   ];
+  if (!slides.length) return null;
 
   return <HeroSliderClient slides={slides} />;
 }
