@@ -5,7 +5,7 @@ import { getGoshtDeliveryMenu } from "@/lib/getGoshtDeliveryMenu";
 import { hasGoshtSharedMenu } from "@/lib/restaurantMenu";
 import { createPageMetadata } from "@/lib/seo/metadata";
 import { resolveLang, SUPPORTED_LANGS } from "@/lib/seo/site";
-import { client } from "@/lib/sanity";
+import { getBranchRestaurantBySlug, getLegacyRestaurantBySlug } from "@/lib/getAdminRestaurants";
 import { pickLocalized } from "@/types/i18n";
 import type { LangCode, LocalizedOptional } from "@/types/i18n";
 
@@ -41,66 +41,6 @@ type LegacyMenuRaw = {
   gallery?: string[];
   logo?: string;
 };
-
-function buildSlugCandidates(slug: string): string[] {
-  const trimmed = slug.replace(/^\/+|\/+$/g, "");
-  if (!trimmed) return [slug];
-  return Array.from(new Set([slug, trimmed, `/${trimmed}`]));
-}
-
-async function getBranchRestaurantBySlug(slug: string, language: LangCode): Promise<BranchMenuRaw | null> {
-  const slugCandidates = buildSlugCandidates(slug);
-  const query = `
-    *[
-      _type == "restaurantBranch" &&
-      slug.current in $slugCandidates &&
-      isActive != false &&
-      defined(project->_id) &&
-      project->isActive != false &&
-      coalesce(project->projectType, "restaurant") in ["restaurant", "barbershop"]
-    ][0] {
-      city,
-      branchName,
-      address,
-      phone,
-      workingHours,
-      averageCheck,
-      "menuFiles": menuFiles[!defined(language) || language == $language].asset->url,
-      "menuLanguages": menuFiles[defined(asset->_id)].language,
-      "menu": menuFile.asset->url,
-      "gallery": gallery[].asset->url,
-      project-> {
-        projectType,
-        name,
-        "logo": logo.asset->url,
-        "defaultMenu": defaultMenuFile.asset->url
-      }
-    }
-  `;
-
-  return client.fetch<BranchMenuRaw | null>(query, { slugCandidates, language });
-}
-
-async function getLegacyRestaurantBySlug(slug: string, language: LangCode): Promise<LegacyMenuRaw | null> {
-  const slugCandidates = buildSlugCandidates(slug);
-  const query = `
-    *[_type == "restaurants" && slug.current in $slugCandidates][0] {
-      name,
-      branchName,
-      address,
-      phone,
-      workingHours,
-      averageCheck,
-      "menuFiles": menuFiles[!defined(language) || language == $language].asset->url,
-      "menuLanguages": menuFiles[defined(asset->_id)].language,
-      "menu": menuFile.asset->url,
-      "gallery": gallery[].asset->url,
-      "logo": logo.asset->url
-    }
-  `;
-
-  return client.fetch<LegacyMenuRaw | null>(query, { slugCandidates, language });
-}
 
 function buildMenuFiles(menuFiles?: string[], menu?: string, defaultMenu?: string): string[] {
   const urls = [

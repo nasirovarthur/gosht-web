@@ -229,11 +229,11 @@ test('Gosht branches retain the original horizontal desktop scroll and responsiv
     assert.match(html, /family-heading/);
   }
 });
-test('restaurant detail and catalogue queries select language-tagged PDFs and preserve untagged legacy files', () => {
+test('restaurant detail and catalogue use the shared language-aware owned adapters', () => {
   for (const file of ['../app/[lang]/restaurants/[slug]/page.tsx', '../app/[lang]/restaurants/[slug]/menu/page.tsx']) {
     const source = readFileSync(new URL(file, import.meta.url), 'utf8');
-    assert.equal(source.match(/menuFiles\[!defined\(language\) \|\| language == \$language\]\.asset->url/g)?.length, 2);
-    assert.equal(source.match(/query, \{ slugCandidates, language \}/g)?.length, 2);
+    assert.match(source, /@\/lib\/getAdminRestaurants/);
+    assert.doesNotMatch(source, /client\.fetch|@\/lib\/sanity/);
     assert.ok(!source.includes('getBranchRestaurantBySlug(slug);'));
     assert.ok(!source.includes('getLegacyRestaurantBySlug(slug);'));
   }
@@ -283,20 +283,18 @@ test('an unavailable NYC card does not leave a selectable empty New York tab', (
   assert.ok(html.includes('restaurants/gosht-west'));
 });
 test('branch data stays Tashkent-only by default; only the homepage requests both cities', async () => {
-  const requests = [];
+  let requests = 0;
   const { getRestaurantBranchesData } = load('../lib/getRestaurantBranches.ts', {
-    '@/lib/sanity': {
-      client: { fetch: async (query, params) => { requests.push({ query, params }); return []; } },
-      urlFor: () => ({ url: () => 'https://cdn.sanity.io/photo.jpg' }),
+    '@/lib/getAdminRestaurants': {
+      getAdminRestaurantsSnapshot: async () => { requests++; return { branches: [
+        {id:'west',source:'branch',slug:'gosht-west',city:'tashkent',project:{id:'brand',name:{ru:'GŌSHT'}},menuFiles:[]},
+        {id:'ny',source:'branch',slug:'gosht-brooklyn',city:'new_york',project:{id:'brand',name:{ru:'GŌSHT'}},menuFiles:[]},
+      ]}; },
     },
   });
-  await getRestaurantBranchesData();
-  await getRestaurantBranchesData({ cities: ['tashkent', 'new_york'] });
-  assert.deepEqual(requests[0].params.cities, ['tashkent']);
-  assert.deepEqual(requests[1].params.cities, ['tashkent', 'new_york']);
-  assert.match(requests[1].query, /coalesce\(city, "tashkent"\) in \$cities/);
-  assert.match(requests[1].query, /isActive != false/);
-  assert.match(requests[1].query, /project->isActive != false/);
+  assert.deepEqual((await getRestaurantBranchesData()).branches.map(item=>item.city), ['tashkent']);
+  assert.deepEqual((await getRestaurantBranchesData({ cities: ['tashkent', 'new_york'] })).branches.map(item=>item.city), ['tashkent','new_york']);
+  assert.equal(requests,2);
   const homeSource = readFileSync(new URL('../components/Restaurants.tsx', import.meta.url), 'utf8');
   assert.match(homeSource, /getRestaurantBranchesData\(\{ cities: \["tashkent", "new_york"\] \}\)/);
   const directorySource = readFileSync(new URL('../app/[lang]/restaurants/page.tsx', import.meta.url), 'utf8');

@@ -54,7 +54,7 @@ jobs:
         run: npm run lint
 
       - name: Test restaurant directory
-        run: node --test tests/restaurants-directory.test.mjs
+        run: node --test tests/restaurants-directory.test.mjs tests/owned-restaurants.test.mjs
 
       - name: Test menu and unified homepage layout
         run: node --test tests/menu.test.mjs tests/home-feature-grid.test.mjs tests/event-posters.test.mjs tests/owned-events.test.mjs tests/hero-promotions.test.mjs tests/hero-market-isolation.test.mjs

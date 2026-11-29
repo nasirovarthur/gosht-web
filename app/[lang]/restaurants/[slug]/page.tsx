@@ -6,7 +6,7 @@ import SeoJsonLd from "@/components/SeoJsonLd";
 import { createPageMetadata } from "@/lib/seo/metadata";
 import { getBreadcrumbSchema, getVenueSchema } from "@/lib/seo/schema";
 import { resolveLang } from "@/lib/seo/site";
-import { client } from "@/lib/sanity";
+import { getBranchRestaurantBySlug, getLegacyRestaurantBySlug } from "@/lib/getAdminRestaurants";
 import { pickLocalized } from "@/types/i18n";
 import type { LangCode, LocalizedOptional } from "@/types/i18n";
 
@@ -93,12 +93,6 @@ function parseCoordinates(raw: string | undefined): { latitude: number; longitud
   return { latitude, longitude };
 }
 
-function buildSlugCandidates(slug: string): string[] {
-  const trimmed = slug.replace(/^\/+|\/+$/g, "");
-  if (!trimmed) return [slug];
-  return Array.from(new Set([slug, trimmed, `/${trimmed}`]));
-}
-
 function buildMapUrls(map: BranchRestaurantRaw["map"] | LegacyRestaurantRaw["map"]): {
   mapLink: string;
   mapEmbedUrl?: string;
@@ -123,93 +117,6 @@ function buildMapUrls(map: BranchRestaurantRaw["map"] | LegacyRestaurantRaw["map
     directionsLink: `https://yandex.uz/maps/?rtext=~${latitude},${longitude}&rtt=auto`,
     mapCoordinates: [latitude, longitude],
   };
-}
-
-async function getBranchRestaurantBySlug(slug: string, language: LangCode): Promise<BranchRestaurantRaw | null> {
-  const slugCandidates = buildSlugCandidates(slug);
-  const query = `
-    *[
-      _type == "restaurantBranch" &&
-      slug.current in $slugCandidates &&
-      isActive != false &&
-      defined(project->_id) &&
-      project->isActive != false &&
-      coalesce(project->projectType, "restaurant") in ["restaurant", "barbershop"]
-    ][0] {
-      city,
-      branchName,
-      address,
-      phone,
-      workingHours,
-      averageCheck,
-      yearOpened,
-      "menuFiles": menuFiles[!defined(language) || language == $language].asset->url,
-      "menu": menuFile.asset->url,
-      "gallery": gallery[].asset->url,
-      "kidsGallery": kidsGallery[].asset->url,
-      "kidsMenuUrl": *[_type == "companyProject" && slug.current == "gosht-kids-01" && isActive != false][0].kidsMenu.asset->url,
-      map {
-        coordinates,
-        latitude,
-        longitude,
-        zoom
-      },
-      project-> {
-        projectType,
-        name,
-        detailPrimaryInfo,
-        description,
-        descriptionExtended,
-        descriptionAdditional,
-        "defaultMenu": defaultMenuFile.asset->url,
-        lead {
-          title,
-          name,
-          description,
-          "image": image.asset->url
-        }
-      }
-    }
-  `;
-
-  return client.fetch<BranchRestaurantRaw | null>(query, { slugCandidates, language });
-}
-
-async function getLegacyRestaurantBySlug(slug: string, language: LangCode): Promise<LegacyRestaurantRaw | null> {
-  const slugCandidates = buildSlugCandidates(slug);
-  const query = `
-    *[_type == "restaurants" && slug.current in $slugCandidates][0] {
-      name,
-      branchName,
-      address,
-      phone,
-      workingHours,
-      averageCheck,
-      description,
-      descriptionExtended,
-      descriptionAdditional,
-      yearOpened,
-      "menuFiles": menuFiles[!defined(language) || language == $language].asset->url,
-      "menu": menuFile.asset->url,
-      "gallery": gallery[].asset->url,
-      "kidsGallery": kidsGallery[].asset->url,
-      "kidsMenuUrl": *[_type == "companyProject" && slug.current == "gosht-kids-01" && isActive != false][0].kidsMenu.asset->url,
-      map {
-        coordinates,
-        latitude,
-        longitude,
-        zoom
-      },
-      chef {
-        title,
-        name,
-        description,
-        "image": image.asset->url
-      }
-    }
-  `;
-
-  return client.fetch<LegacyRestaurantRaw | null>(query, { slugCandidates, language });
 }
 
 function buildMenuFiles(menuFiles?: string[], menu?: string, defaultMenu?: string): string[] {

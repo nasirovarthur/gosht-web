@@ -1,6 +1,5 @@
 import { cache } from 'react'
-import { client } from '@/lib/sanity'
-import { singletonDocumentIds } from '@/sanity/singletons'
+import { getAdminRestaurantsSnapshot } from '@/lib/getAdminRestaurants'
 import type { Localized, LocalizedOptional } from '@/types/i18n'
 
 type RestaurantsPageSettingsRaw = {
@@ -46,17 +45,7 @@ const fallbackData: RestaurantsPageSettingsData = {
 
 const getRestaurantsPageSettings = cache(async (): Promise<RestaurantsPageSettingsRaw | null> => {
   try {
-    const query = `
-      *[_type == "restaurantsPageSettings" && _id == $documentId][0]{
-        eyebrow,
-        title,
-        intro
-      }
-    `
-
-    return await client.fetch<RestaurantsPageSettingsRaw | null>(query, {
-      documentId: singletonDocumentIds.restaurantsPageSettings,
-    })
+    return (await getAdminRestaurantsSnapshot()).settings
   } catch (error) {
     console.error('Error fetching restaurants page settings:', error)
     return null
