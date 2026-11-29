@@ -13,7 +13,7 @@ function load(path, imports) {
   return loaded.exports;
 }
 const settings = load('../lib/getHomePageSettings.ts', {
-  '@/lib/sanity': {client: {}}, '@/sanity/singletons': {singletonDocumentIds: {}},
+  '@/lib/getAdminSiteContent': {getAdminSitePart: async () => null},
 });
 const text = value => ({ru: value, uz: value, en: value});
 const raw = {
@@ -44,7 +44,7 @@ test('promotions precede the unchanged opening and existing slides retain their 
   const Hero = load('../components/HeroSlider.tsx', {
     './HeroSliderClient': {default: () => null},
     '@/lib/getHeroSlides': {getHeroSlides: async () => inputs},
-    '@/lib/muqimiyOpeningSlide': {muqimiyOpeningSlide: lang => ({id: 'opening-' + lang})},
+    '@/lib/getAdminHomepageBanner': {getAdminHomepageBanner: async lang => ({id: 'opening-' + lang})},
   }).default;
   assert.deepEqual((await Hero({lang: 'ru'})).props.slides.map(s => s.id), ['coffee', 'burgers', 'opening-ru', 'brand', 'bar', 'kids']);
   assert.deepEqual(inputs.map(s => s.id), ['brand', 'coffee', 'bar', 'burgers', 'kids']);

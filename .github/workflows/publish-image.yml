@@ -37,7 +37,7 @@ jobs:
 
       - name: Validate release input
         run: |
-          test "${GITHUB_REF}" = "refs/heads/fix/uz-branches-owned-api-20261130"
+          test "${GITHUB_REF}" = "refs/heads/fix/uz-site-owned-content-20261130"
           test "${{ inputs.release_commit }}" = "${GITHUB_SHA}"
           test -n "${NEXT_PUBLIC_TURNSTILE_SITE_KEY}"
 
@@ -54,7 +54,7 @@ jobs:
         run: npm run lint
 
       - name: Test restaurant directory
-        run: node --test tests/restaurants-directory.test.mjs tests/owned-restaurants.test.mjs
+        run: node --test tests/restaurants-directory.test.mjs tests/owned-restaurants.test.mjs tests/owned-site-content.test.mjs
 
       - name: Test menu and unified homepage layout
         run: node --test tests/menu.test.mjs tests/home-feature-grid.test.mjs tests/event-posters.test.mjs tests/hero-promotions.test.mjs tests/event-venue.test.mjs tests/hero-market-isolation.test.mjs tests/owned-events.test.mjs

@@ -177,7 +177,7 @@ test('homepage restaurant priority is West, GOSHT restaurants, Doner, then other
 });
 test('approved SYNX footer credit replaces stale CMS text and its former agency destination', async () => {
   for (const raw of [null, { madeByLabel: localized('Реализовано Art Contrast.'), madeByLink: { linkType: 'external', externalUrl: 'https://old-agency.example', openInNewTab: true } }]) {
-    const footer = load('../lib/getFooterSettings.ts', { '@/lib/sanity': { client: { fetch: async () => raw } }, '@/sanity/singletons': { singletonDocumentIds: { footerSettings: 'footer' } } });
+    const footer = load('../lib/getFooterSettings.ts', { '@/lib/getAdminSiteContent': { getAdminSitePart: async () => raw } });
     const settings = await footer.getFooterSettings();
     assert.equal(settings.madeByLabel.ru, 'Реализовано SYNX');
     assert.ok(Object.values(settings.madeByLabel).every(label => label.includes('SYNX')));

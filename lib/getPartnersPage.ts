@@ -1,6 +1,5 @@
 import { cache } from 'react'
-import { client } from '@/lib/sanity'
-import { singletonDocumentIds } from '@/sanity/singletons'
+import { getAdminSitePart } from '@/lib/getAdminSiteContent'
 import type { Localized, LocalizedOptional } from '@/types/i18n'
 
 type PartnerRaw = {
@@ -80,21 +79,8 @@ const fallbackData: PartnersPageData = {
 
 const getPartnersPageSettings = cache(async (): Promise<PartnersPageSettingsRaw | null> => {
   try {
-    const query = `
-      *[_type == "partnersPageSettings" && _id == $documentId][0]{
-        title,
-        "partners": partners[]{
-          _key,
-          companyName,
-          website,
-          "logo": logo.asset->url
-        }
-      }
-    `
 
-    return await client.fetch<PartnersPageSettingsRaw | null>(query, {
-      documentId: singletonDocumentIds.partnersPageSettings,
-    })
+    return await getAdminSitePart<PartnersPageSettingsRaw | null>('partners')
   } catch (error) {
     console.error('Error fetching partners page settings:', error)
     return null

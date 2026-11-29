@@ -331,6 +331,7 @@ async function sendJobApplicationToAdminInbox(params: {
   const submission = {
     idempotencyKey: params.requestId,
     sourceEntityId: params.vacancyId,
+    jobVacancyId: params.vacancyId,
     subject: `Job application — ${params.vacancyTitle || params.vacancyRole || params.vacancyId}`,
     name: params.name,
     phone: params.phone,

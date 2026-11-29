@@ -14,7 +14,7 @@ const copy = {
   uz: { title: 'GŌSHT menyusi', description: 'Steyklar, burgerlar va oshxonamizning boshqa taomlari.', menu: "Menyuni ko'rish", previous: 'Oldingi taomlar', next: 'Keyingi taomlar', unavailable: 'Narxlar va taomlar mavjudligini restorandan aniqlang.' },
   en: { title: 'GŌSHT menu', description: 'Steaks, burgers and more from our kitchen.', menu: 'Explore the menu', previous: 'Previous dishes', next: 'Next dishes', unavailable: 'Please contact the restaurant for current prices and availability.' },
 };
-const kitchenPhoto = 'https://cdn.sanity.io/images/90iua6vo/production/a7f2dea1ad117ce123e0d27c3c50cbe7bd7803c0-3840x2160.webp';
+const kitchenPhoto = 'https://admin.gosht.uz/media/sanity/90iua6vo/production/images/a7f2dea1ad117ce123e0d27c3c50cbe7bd7803c0-3840x2160.webp';
 
 export default function HomeMenuSection({ dishes }: { dishes: DeliveryMenuDish[] }) {
   const { lang } = useLanguage();

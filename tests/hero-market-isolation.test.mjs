@@ -23,7 +23,7 @@ test('actual hero loader only requests the UZ document and never falls back acro
   const calls = [];
   let result = {slides:[{_key:'uz-only'}]};
   const settings = load('../lib/getHomePageSettings.ts', {
-    '@/lib/sanity':{client:{fetch:async(query,params)=>{calls.push({query,params});return result;}}},
+    '@/lib/getAdminSiteContent':{getAdminSitePart:async(key)=>{calls.push(key);return result;}},
     '@/sanity/singletons':singletons,
   });
   assert.deepEqual(await settings.getHomeHeroSliderSettingsDocument(), result);
@@ -31,7 +31,6 @@ test('actual hero loader only requests the UZ document and never falls back acro
   assert.equal(await settings.getHomeHeroSliderSettingsDocument(), null);
   assert.equal(calls.length, 2);
   for (const call of calls) {
-    assert.deepEqual(call.params,{documentId:'home-hero-slider-settings-uz'});
-    assert.match(call.query, /_id == \$documentId/);
+    assert.equal(call, 'homeHero');
   }
 });
