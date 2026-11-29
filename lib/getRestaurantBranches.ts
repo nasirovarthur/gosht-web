@@ -1,7 +1,6 @@
-import { client, urlFor } from "@/lib/sanity";
+import { getAdminRestaurantsSnapshot } from "@/lib/getAdminRestaurants";
 import type { LocalizedOptional } from "@/types/i18n";
 
-type ImageSource = Parameters<typeof urlFor>[0];
 
 type RestaurantBranchRaw = {
   _id: string;
@@ -11,11 +10,11 @@ type RestaurantBranchRaw = {
   branchName?: LocalizedOptional;
   projectId?: string;
   projectName?: LocalizedOptional;
-  projectLogo?: unknown;
+  projectLogo?: string;
   projectDescription?: LocalizedOptional;
   projectPrimaryInfo?: LocalizedOptional;
-  cardImage?: unknown;
-  gallery?: unknown[];
+  cardImage?: string;
+  gallery?: string[];
   address?: LocalizedOptional;
   phone?: string;
   workingHours?: LocalizedOptional;
@@ -73,43 +72,6 @@ export type RestaurantsDirectoryData = {
   availableCities: string[];
 };
 
-const restaurantBranchesQuery = `
-  *[
-    _type == "restaurantBranch" &&
-    isActive != false &&
-    defined(project->_id) &&
-    project->isActive != false &&
-    coalesce(project->projectType, "restaurant") in ["restaurant", "barbershop"] &&
-    coalesce(city, "tashkent") in $cities &&
-    defined(slug.current)
-  ] | order(project->name.ru asc, branchName.ru asc) {
-    _id,
-    "slug": slug.current,
-    "projectType": coalesce(project->projectType, "restaurant"),
-    city,
-    "branchName": coalesce(branchName, project->name),
-    "projectId": project->_id,
-    "projectName": project->name,
-    "projectLogo": project->logo,
-    "projectDescription": project->description,
-    "projectPrimaryInfo": project->detailPrimaryInfo,
-    cardImage,
-    gallery,
-    address,
-    phone,
-    workingHours,
-    averageCheck,
-    hasBanquet,
-    hasPlayground,
-    hasVipRoom,
-    hasKidsHaircut,
-    "defaultMenuFile": project->defaultMenuFile.asset->url,
-    "menuFiles": menuFiles[].asset->url,
-    "menuFile": menuFile.asset->url,
-    "mapCoordinates": map.coordinates,
-    "mapZoom": map.zoom
-  }
-`;
 
 function normalizeSlug(slug?: string): string | undefined {
   if (!slug) return undefined;
@@ -154,7 +116,18 @@ export async function getRestaurantBranchesData({
 }: {
   cities?: readonly ("tashkent" | "new_york")[];
 } = {}): Promise<RestaurantsDirectoryData> {
-  const rawData = await client.fetch<RestaurantBranchRaw[]>(restaurantBranchesQuery, { cities });
+  const rawData: RestaurantBranchRaw[] = (await getAdminRestaurantsSnapshot()).branches
+    .filter(item => item.source === "branch" && cities.some(city => city === item.city))
+    .map(item => ({
+      _id: item.id, slug: item.slug, city: item.city, projectType: item.project?.projectType,
+      branchName: item.branchName, projectId: item.project?.id, projectName: item.project?.name,
+      projectLogo: item.project?.logo, projectDescription: item.project?.description,
+      projectPrimaryInfo: item.project?.detailPrimaryInfo, cardImage: item.cardImage, gallery: item.gallery,
+      address: item.address, phone: item.phone, workingHours: item.workingHours, averageCheck: item.averageCheck,
+      hasBanquet: item.hasBanquet, hasPlayground: item.hasPlayground, hasVipRoom: item.hasVipRoom, hasKidsHaircut: item.hasKidsHaircut,
+      defaultMenuFile: item.project?.defaultMenu, menuFiles: item.menuFiles.map(file => file.url), menuFile: item.menu,
+      mapCoordinates: item.map?.coordinates, mapZoom: item.map?.zoom,
+    }));
 
   const branches = rawData
     .map<RestaurantBranchItem | null>((item) => {
@@ -174,21 +147,11 @@ export async function getRestaurantBranchesData({
         branchName: item.branchName || item.projectName,
         projectId: item.projectId,
         projectName: item.projectName,
-        projectLogo: item.projectLogo ? urlFor(item.projectLogo as ImageSource).url() : undefined,
+        projectLogo: item.projectLogo,
         projectDescription: item.projectDescription,
         projectPrimaryInfo: item.projectPrimaryInfo,
-        cardImage: item.cardImage ? urlFor(item.cardImage as ImageSource).url() : undefined,
-        gallery: Array.isArray(item.gallery)
-          ? item.gallery
-              .map((image) => {
-                try {
-                  return urlFor(image as ImageSource).url();
-                } catch {
-                  return null;
-                }
-              })
-              .filter((image): image is string => Boolean(image))
-          : [],
+        cardImage: item.cardImage,
+        gallery: item.gallery || [],
         address: item.address,
         phone: item.phone,
         workingHours: item.workingHours,

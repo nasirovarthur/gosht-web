@@ -1,5 +1,5 @@
 import type { MetadataRoute } from 'next'
-import { client } from '@/lib/sanity'
+import { getAdminRestaurantsSnapshot } from '@/lib/getAdminRestaurants'
 import { SUPPORTED_LANGS, getCanonicalUrl, getLanguageAlternates } from '@/lib/seo/site'
 import { pickLocalized } from '@/types/i18n'
 import type { LangCode, LocalizedOptional } from '@/types/i18n'
@@ -25,42 +25,13 @@ type RestaurantRecord = SlugRecord & {
 const STATIC_PATHS = ['', 'about', 'projects', 'restaurants', 'events', 'partners', 'jobs']
 
 async function getRestaurantRecords(): Promise<RestaurantRecord[]> {
-  const [branches, legacy] = await Promise.all([
-    client.fetch<RestaurantRecord[]>(`
-      *[
-        _type == "restaurantBranch" &&
-        isActive != false &&
-        defined(project->_id) &&
-        project->isActive != false &&
-        coalesce(project->projectType, "restaurant") in ["restaurant", "barbershop"] &&
-        defined(slug.current)
-      ]{
-        _type,
-        "slug": slug.current,
-        "updatedAt": _updatedAt,
-        "name": project->name,
-        branchName,
-        city,
-        "projectType": project->projectType,
-        menuFiles[]{language, "url": asset->url},
-        "menu": menuFile.asset->url,
-        "defaultMenu": project->defaultMenuFile.asset->url
-      }
-    `),
-    client.fetch<RestaurantRecord[]>(`
-      *[_type == "restaurants" && defined(slug.current)]{
-        _type,
-        "slug": slug.current,
-        "updatedAt": _updatedAt,
-        name,
-        branchName,
-        menuFiles[]{language, "url": asset->url},
-        "menu": menuFile.asset->url
-      }
-    `),
-  ])
-
-  return [...branches, ...legacy]
+  return (await getAdminRestaurantsSnapshot()).branches.map(item => ({
+    _type: item.source === 'branch' ? 'restaurantBranch' : 'restaurants',
+    slug: item.slug, updatedAt: item.updatedAt, name: item.project?.name || item.name,
+    branchName: item.branchName, city: item.city, projectType: item.project?.projectType,
+    menuFiles: item.menuFiles.map(file => ({ ...file, language: file.language ?? undefined })),
+    menu: item.menu, defaultMenu: item.project?.defaultMenu,
+  }))
 }
 
 async function getEventRecords(): Promise<SlugRecord[]> {

@@ -22,6 +22,13 @@ const metadata = load('../lib/seo/metadata.ts', { '@/lib/seo/site': site });
 const restaurantMenu = load('../lib/restaurantMenu.ts');
 const i18n = { pickLocalized: (value, lang) => value?.[lang] || value?.uz || value?.ru || value?.en || '' };
 
+function ownedRecords(records) {
+  return { getAdminRestaurantsSnapshot: async () => ({ branches: records.map(record => ({
+    ...record, source: record._type === 'restaurantBranch' ? 'branch' : 'legacy', menuFiles: record.menuFiles || [],
+    project: record._type === 'restaurantBranch' ? { name: record.name, projectType: record.projectType, defaultMenu: record.defaultMenu } : undefined,
+  })) }) };
+}
+
 const trackingQuery = '?utm_source=ig&utm_medium=social&utm_campaign=gosht_always_on&utm_content=a%2Bb&utm_term=%D0%B4%D0%B5%D1%82%D0%B8&gclid=test-gclid&gbraid=test-gbraid&wbraid=test-wbraid&custom=first&custom=second';
 
 test('language redirects retain the entire query and the selected branch path', () => {
@@ -88,8 +95,7 @@ test('sitemap includes existing menu translations and excludes duplicate or empt
     { slug: 'without-menu' },
   ].map(record => ({ ...record, _type: 'restaurantBranch' }));
   const legacyRecords = [{ _type: 'restaurants', slug: 'gosht-mirabad', menu: 'https://example.com/legacy.pdf' }];
-  const client = { fetch: async query => query.includes('_type == "restaurantBranch"') ? branchRecords : query.includes('_type == "restaurants"') ? legacyRecords : [{ slug: 'test-event' }] };
-  const sitemap = load('../app/sitemap.ts', { '@/lib/sanity': { client }, '@/lib/getEvents': { getAllEvents: async () => [{ slug: 'test-event' }] }, '@/lib/seo/site': site, '@/lib/restaurantMenu': restaurantMenu, '@/types/i18n': i18n }).default;
+  const sitemap = load('../app/sitemap.ts', { '@/lib/getAdminRestaurants': ownedRecords([...branchRecords,...legacyRecords]), '@/lib/getEvents': { getAllEvents: async () => [{ slug: 'test-event' }] }, '@/lib/seo/site': site, '@/lib/restaurantMenu': restaurantMenu, '@/types/i18n': i18n }).default;
   const entries = await sitemap();
   const urls = entries.map(entry => entry.url);
   assert.equal(urls.length, new Set(urls).size);
@@ -119,7 +125,7 @@ test('shared Gōsht catalogue is available in every language and PDF-only menus 
     '@/lib/restaurantMenu': restaurantMenu,
     '@/lib/seo/metadata': metadata,
     '@/lib/seo/site': site,
-    '@/lib/sanity': { client: { fetch: async () => restaurant } },
+    '@/lib/getAdminRestaurants': { getBranchRestaurantBySlug: async () => restaurant, getLegacyRestaurantBySlug: async () => null },
     '@/types/i18n': { pickLocalized: (value, lang) => value?.[lang] || value?.uz || value?.ru || value?.en || '' },
   });
   const result = await menuPage.generateMetadata({ params: Promise.resolve({ lang: 'ru', slug: 'gosht-mirabad' }) });
@@ -156,8 +162,7 @@ test('sitemap and the actual menu predicate agree for branch and legacy West rec
   ];
   for (const { record, expected } of cases) {
     const venue = { ...record, slug: 'gosht-west' };
-    const client = { fetch: async query => query.includes(`_type == "${venue._type}"`) ? [venue] : [] };
-    const sitemap = load('../app/sitemap.ts', { '@/lib/sanity': { client }, '@/lib/getEvents': { getAllEvents: async () => [] }, '@/lib/seo/site': site, '@/lib/restaurantMenu': restaurantMenu, '@/types/i18n': i18n }).default;
+    const sitemap = load('../app/sitemap.ts', { '@/lib/getAdminRestaurants': ownedRecords([venue]), '@/lib/getEvents': { getAllEvents: async () => [] }, '@/lib/seo/site': site, '@/lib/restaurantMenu': restaurantMenu, '@/types/i18n': i18n }).default;
     const menuEntries = (await sitemap()).filter(entry => entry.url.endsWith('/gosht-west/menu'));
     assert.equal(menuEntries.length, expected ? 3 : 0, JSON.stringify(record));
     assert.equal(restaurantMenu.hasGoshtSharedMenu({ slug: venue.slug, source: venue._type === 'restaurantBranch' ? 'branch' : 'legacy', city: venue.city, projectType: venue.projectType, names: [i18n.pickLocalized(venue.name, 'ru')] }), expected);
