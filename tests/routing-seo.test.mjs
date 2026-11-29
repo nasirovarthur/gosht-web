@@ -89,7 +89,7 @@ test('sitemap includes existing menu translations and excludes duplicate or empt
   ].map(record => ({ ...record, _type: 'restaurantBranch' }));
   const legacyRecords = [{ _type: 'restaurants', slug: 'gosht-mirabad', menu: 'https://example.com/legacy.pdf' }];
   const client = { fetch: async query => query.includes('_type == "restaurantBranch"') ? branchRecords : query.includes('_type == "restaurants"') ? legacyRecords : [{ slug: 'test-event' }] };
-  const sitemap = load('../app/sitemap.ts', { '@/lib/sanity': { client }, '@/lib/seo/site': site, '@/lib/restaurantMenu': restaurantMenu, '@/types/i18n': i18n }).default;
+  const sitemap = load('../app/sitemap.ts', { '@/lib/sanity': { client }, '@/lib/getEvents': { getAllEvents: async () => [{ slug: 'test-event' }] }, '@/lib/seo/site': site, '@/lib/restaurantMenu': restaurantMenu, '@/types/i18n': i18n }).default;
   const entries = await sitemap();
   const urls = entries.map(entry => entry.url);
   assert.equal(urls.length, new Set(urls).size);
@@ -97,6 +97,7 @@ test('sitemap includes existing menu translations and excludes duplicate or empt
   assert.ok(!urls.includes('https://gosht.uz/en/restaurants/gosht-mirabad/menu'));
   assert.ok(!urls.some(url => url.includes('/without-menu/menu')));
   for (const lang of ['ru', 'uz', 'en']) {
+    assert.ok(urls.includes(`https://gosht.uz/${lang}/events/test-event`));
     assert.ok(urls.includes(`https://gosht.uz/${lang}/restaurants/gosht-west/menu`));
     assert.ok(urls.includes(`https://gosht.uz/${lang}/restaurants/gosht-muqimiy/menu`));
   }
@@ -156,7 +157,7 @@ test('sitemap and the actual menu predicate agree for branch and legacy West rec
   for (const { record, expected } of cases) {
     const venue = { ...record, slug: 'gosht-west' };
     const client = { fetch: async query => query.includes(`_type == "${venue._type}"`) ? [venue] : [] };
-    const sitemap = load('../app/sitemap.ts', { '@/lib/sanity': { client }, '@/lib/seo/site': site, '@/lib/restaurantMenu': restaurantMenu, '@/types/i18n': i18n }).default;
+    const sitemap = load('../app/sitemap.ts', { '@/lib/sanity': { client }, '@/lib/getEvents': { getAllEvents: async () => [] }, '@/lib/seo/site': site, '@/lib/restaurantMenu': restaurantMenu, '@/types/i18n': i18n }).default;
     const menuEntries = (await sitemap()).filter(entry => entry.url.endsWith('/gosht-west/menu'));
     assert.equal(menuEntries.length, expected ? 3 : 0, JSON.stringify(record));
     assert.equal(restaurantMenu.hasGoshtSharedMenu({ slug: venue.slug, source: venue._type === 'restaurantBranch' ? 'branch' : 'legacy', city: venue.city, projectType: venue.projectType, names: [i18n.pickLocalized(venue.name, 'ru')] }), expected);

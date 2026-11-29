@@ -15,6 +15,8 @@ export type EventItem = {
   branch: { uz: string; ru: string; en: string };
   branchSlug?: string;
   allBranches?: boolean;
+  eventDate?: string;
+  updatedAt?: string;
   image: string;
   localizedImages?: Partial<Record<LangCode, string>>;
   description: { uz: string; ru: string; en: string }[];
@@ -26,8 +28,7 @@ export function getEventImage(event: Pick<EventItem, "image" | "localizedImages"
 
 /**
  * Fallback events data.
- * Returns an empty array — real data comes from Sanity CMS.
- * If Sanity is unavailable, pages will show empty state instead of stale hardcoded data.
+ * Returns an empty array. Real data comes from the owned events API.
  */
 export const eventsData: EventItem[] = [];
 
