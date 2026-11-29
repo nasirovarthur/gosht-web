@@ -56,3 +56,12 @@ test('hero CTA and arrow controls remain localized and use native event links', 
   assert.match(source, /aria-label=\{lang === "ru" \? "Следующий баннер"/);
   assert.match(source, /aria-label=\{lang === "ru" \? "Предыдущий баннер"/);
 });
+
+test('disabling every banner or an unavailable content service never crashes the homepage', async () => {
+  const Hero = load('../components/HeroSlider.tsx', {
+    './HeroSliderClient': {default: () => null},
+    '@/lib/getHeroSlides': {getHeroSlides: async () => []},
+    '@/lib/getAdminHomepageBanner': {getAdminHomepageBanner: async () => null},
+  }).default;
+  assert.equal(await Hero({lang:'ru'}), null);
+});
