@@ -4,7 +4,8 @@ import EventDetailPage from "@/components/EventDetailPage";
 import SeoJsonLd from "@/components/SeoJsonLd";
 import { getEventDetailPageData, getAllEvents } from "@/lib/getEvents";
 import { createPageMetadata } from "@/lib/seo/metadata";
-import { getBreadcrumbSchema, getEventSchema } from "@/lib/seo/schema";
+import { getBreadcrumbSchema } from "@/lib/seo/schema";
+import { getEventStructuredData } from "@/lib/seo/event";
 import { resolveLang } from "@/lib/seo/site";
 import { pickLocalized } from "@/types/i18n";
 import type { LocalizedOptional } from "@/types/i18n";
@@ -98,7 +99,6 @@ export default async function EventPage({
   const language = normalizeLang(lang);
   const detailPageData = await getEventDetailPageData(slug);
   const event = detailPageData.event;
-  const eventSeoRecord = await getEventSeoRecord(slug);
 
   if (!event) {
     notFound();
@@ -111,22 +111,7 @@ export default async function EventPage({
     },
     { name: pickLocalized(event.title, language), path: `/${language}/events/${slug}` },
   ]);
-  const eventSchema = eventSeoRecord?.eventDate
-    ? getEventSchema({
-        lang: language,
-        path: `events/${slug}`,
-        name: pickLocalized(event.title, language),
-        description: buildEventDescription(
-          language,
-          pickLocalized(event.title, language),
-          pickLocalized(event.branch, language),
-          event.description.map((paragraph) => pickLocalized(paragraph, language)).filter(Boolean)
-        ),
-        image: getEventImage(event, language),
-        startDate: eventSeoRecord.eventDate,
-        locationName: pickLocalized(event.branch, language),
-      })
-    : null;
+  const eventSchema = await getEventStructuredData(event, language);
 
   return (
     <main className="min-h-screen bg-base pt-[104px] md:pt-[124px]">

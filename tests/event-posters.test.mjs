@@ -35,6 +35,8 @@ test('translated posters are selected for metadata as well as page content', () 
   const page = read('../app/[lang]/events/[slug]/page.tsx');
   assert.match(page, /getAllEvents/);
   assert.doesNotMatch(page, /client\.fetch|@\/lib\/sanity/);
-  assert.equal((page.match(/image: getEventImage\(/g) || []).length, 2);
+  assert.match(page, /image: getEventImage\(/);
+  assert.match(page, /await getEventStructuredData\(event, language\)/);
+  assert.match(read('../lib/seo/event.ts'), /image: getEventImage\(event, lang\)/);
   assert.match(read('../lib/getAdminEvents.ts'), /localizedImages:/);
 });
