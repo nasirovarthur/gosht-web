@@ -60,7 +60,7 @@ jobs:
         run: node --test tests/menu.test.mjs tests/home-feature-grid.test.mjs tests/event-posters.test.mjs tests/owned-events.test.mjs tests/hero-promotions.test.mjs tests/hero-market-isolation.test.mjs
 
       - name: Test restaurant routing, SEO, and analytics
-        run: node --test tests/routing-seo.test.mjs tests/restaurant-analytics.test.mjs
+        run: node --test tests/routing-seo.test.mjs tests/restaurant-analytics.test.mjs tests/event-schema.test.mjs
 
       - name: Build application
         run: npm run build

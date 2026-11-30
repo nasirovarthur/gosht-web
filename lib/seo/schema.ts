@@ -27,7 +27,12 @@ type EventSchemaInput = {
   description: string
   image?: string
   startDate?: string
+  endDate?: string
   locationName?: string
+  locationAddress?: string
+  locationUrl?: string
+  performerName?: string
+  isAccessibleForFree?: boolean
 }
 
 export function getOrganizationSchema() {
@@ -148,7 +153,12 @@ export function getEventSchema({
   description,
   image,
   startDate,
+  endDate,
   locationName,
+  locationAddress,
+  locationUrl,
+  performerName,
+  isAccessibleForFree,
 }: EventSchemaInput) {
   const url = getCanonicalUrl(lang, path)
 
@@ -161,17 +171,29 @@ export function getEventSchema({
     url,
     ...(image ? { image: [image] } : {}),
     ...(startDate ? { startDate } : {}),
+    ...(endDate ? { endDate } : {}),
     eventStatus: 'https://schema.org/EventScheduled',
+    eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
     organizer: {
       '@id': `${getSiteUrl()}/#organization`,
+      '@type': 'Organization',
+      name: BRAND_NAME,
+      url: getSiteUrl(),
     },
+    ...(performerName ? { performer: { '@type': 'PerformingGroup', name: performerName } } : {}),
+    ...(isAccessibleForFree === true ? {
+      isAccessibleForFree: true,
+      offers: { '@type': 'Offer', url, price: 0, priceCurrency: 'UZS' },
+    } : {}),
     ...(locationName
       ? {
           location: {
             '@type': 'Place',
+            ...(locationUrl ? { '@id': `${locationUrl}#entity`, url: locationUrl } : {}),
             name: locationName,
             address: {
               '@type': 'PostalAddress',
+              ...(locationAddress ? { streetAddress: locationAddress } : {}),
               addressLocality: 'Tashkent',
               addressCountry: 'UZ',
             },
