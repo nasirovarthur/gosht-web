@@ -1,4 +1,5 @@
 import "./globals.css";
+import LightSnow from '@/components/LightSnow';
 import localFont from "next/font/local";
 import Script from "next/script";
 import type { Metadata } from "next";
@@ -127,6 +128,7 @@ export default async function RootLayout({
           />
         </noscript>
         {children}
+        <LightSnow />
         <SeoJsonLd data={[getOrganizationSchema(), getWebsiteSchema()]} />
         <Script
           src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"

@@ -37,7 +37,7 @@ jobs:
 
       - name: Validate release input
         run: |
-          test "${GITHUB_REF}" = "refs/heads/fix/uz-event-schema-20261130"
+          test "${GITHUB_REF}" = "refs/heads/fix/light-snow-uz"
           test "${{ inputs.release_commit }}" = "${GITHUB_SHA}"
           test -n "${NEXT_PUBLIC_TURNSTILE_SITE_KEY}"
 
@@ -64,6 +64,9 @@ jobs:
 
       - name: Build application
         run: npm run build
+
+      - name: Test decorative snow
+        run: node --test tests/light-snow.test.mjs
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@bb05f3f5519dd87d3ba754cc423b652a5edd6d2c # v4
